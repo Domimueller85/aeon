@@ -1095,10 +1095,18 @@ jobs:
           # inside the workspace; that queue moved to $AEON_PENDING_DIR, so the reason
           # is gone. It mattered most on grok, whose adapter runs
           # --permission-mode bypassPermissions and never applied an allowlist: with
-          # the sandbox off, a read-only grok skill had NO runtime enforcement at all
-          # and could write anywhere in the repo (measured — it created a file on
-          # request). The post-run guard reverted it after the fact; now the write is
-          # refused outright.
+          # Read-only grok runs stay inside the OS sandbox.
+          rm -f /tmp/llm-skip.txt
+          if [ "$HARNESS" = "claude" ]; then
+            PRE_RC=0
+            bash scripts/llm-preflight.sh $CANDIDATES || PRE_RC=$?
+            if [ "$PRE_RC" -eq 10 ]; then
+              echo skipped > /tmp/llm-skip.txt
+              echo "::notice::Skill skipped — no funded LLM provider"
+              exit 0
+            fi
+          fi
+
           CLAUDE_OK=0
           RH="${GITHUB_WORKSPACE}/harness-adapter/run-harness"
           RH_ARGS=(--mode "$SKILL_MODE" --allowed-tools "$ALLOWED" --timeout 1800)
@@ -2131,8 +2139,11 @@ jobs:
           STATE_FILE="memory/cron-state.json"
           QUALITY_SCORE="${{ steps.analyze.outputs.QUALITY_SCORE }}"
 
-          # Determine status from step outcome
-          if [ "$RUN_OUTCOME" = "success" ]; then
+          # Determine status from step outcome. A preflight skip exits 0 so the
+          # job stays green, but it is not a successful skill run.
+          if [ -f /tmp/llm-skip.txt ]; then
+            CRON_STATUS="skipped"
+          elif [ "$RUN_OUTCOME" = "success" ]; then
             CRON_STATUS="success"
           else
             CRON_STATUS="failed"
@@ -2185,6 +2196,13 @@ jobs:
             NEW_RUNS=$((PREV_RUNS + 1))
             if [ "$CRON_STATUS" = "success" ]; then
               NEW_SUCC=$((PREV_SUCC + 1))
+              NEW_FAIL=$PREV_FAIL
+              NEW_CONSEC=0
+            elif [ "$CRON_STATUS" = "skipped" ]; then
+              # Not a run outcome: keep counters, clear the failure streak so a
+              # later funded probe is not stuck behind an old 402 breaker.
+              NEW_RUNS=$PREV_RUNS
+              NEW_SUCC=$PREV_SUCC
               NEW_FAIL=$PREV_FAIL
               NEW_CONSEC=0
             else
@@ -2311,6 +2329,7 @@ jobs:
           # coerces to 0 — so `!= '0'` is FALSE when unset, silently skipping the step by
           # default (the opposite of "default-on"). Bash string comparison has no such trap.
           if [ "$HEALTH_ISSUES" = "0" ]; then echo "votable health disabled (HEALTH_ISSUES=0)"; exit 0; fi
+          if [ -f /tmp/llm-skip.txt ]; then echo "LLM preflight skip; health issue silent"; exit 0; fi
           SCORE="$SCORE_IN"; [[ "$SCORE" =~ ^[0-9]+$ ]] || SCORE=0
           # Accept FLAGS only as a JSON array of strings; anything else is dropped.
           FLAGS='[]'

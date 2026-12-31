@@ -24,6 +24,7 @@ expect stop "success is not a failover"               0   ''
 expect over "gateway setup failed (no stderr file)"    1   __none__
 expect over "claude 401 auth error"                    1   'claude exited 1: {"is_error":true,"api_error_status":401,"result":"Invalid API key"}'
 expect over "credit exhausted"                         1   'claude exited 1: {"result":"Credit balance is too low"}'
+expect over "openrouter 402 insufficient credits"      1   'claude exited 1: {"api_error_status":402,"result":"API Error: 402 Insufficient credits. This account never purchased credits."}'
 expect over "rate limited"                             1   'API Error: 429 rate_limit_error'
 expect over "connection refused"                       1   'API Error: Connection error. ECONNREFUSED'
 expect stop "max-turns / skill-side failure"           1   'claude exited 1: {"subtype":"error_max_turns","is_error":true,"num_turns":40}'

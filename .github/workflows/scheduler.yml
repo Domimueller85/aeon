@@ -225,6 +225,18 @@ jobs:
             LAST_DISPATCH_EPOCH=$(date -u -d "$LAST_DISPATCH" +%s 2>/dev/null || echo 0)
             MINUTES_SINCE=$(( (NOW_EPOCH - LAST_DISPATCH_EPOCH) / 60 ))
 
+            # An unfunded LLM route records last_status=skipped. Hold the next
+            # dispatch for SKIP_COOLDOWN_MIN so a */30 skill does not relaunch
+            # every tick just to skip again. The skill stays enabled; a manual
+            # workflow_dispatch still runs and skips cleanly if still unfunded.
+            if [ "$LAST_STATUS" = "skipped" ]; then
+              SKIP_COOLDOWN_MIN="${SKIP_COOLDOWN_OVERRIDE:-360}"
+              if [ "$MINUTES_SINCE" -lt "$SKIP_COOLDOWN_MIN" ]; then
+                echo "LLM skip cooldown: $SKILL (skipped ${MINUTES_SINCE}m ago, next try in $(( SKIP_COOLDOWN_MIN - MINUTES_SINCE ))m)"
+                continue
+              fi
+            fi
+
             # Is a scheduled slot owed (exact-slot "debt" model)? scripts/cron-due.sh
             # compares the most recent slot (within CATCHUP_HOURS) against the last
             # dispatch. Gates both the breaker probe and normal cron matching below.
