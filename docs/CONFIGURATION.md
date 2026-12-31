@@ -186,6 +186,8 @@ It runs as a **cascade**: the highest-priority provider whose key is set goes fi
 
 Override the order with the repo variable **`GATEWAY_ORDER`** (space-separated names), or pin a single provider (which disables failover) by setting `gateway.provider` to `direct`/`bankr`/`openrouter`/`usepod`/`venice`/`surplus`/`grok`/`glm`/`hivemindos` explicitly.
 
+**No funded provider.** If the only configured Claude route is an OpenRouter key with no remaining credit (HTTP 402, including an account that never purchased credits), or no model credential is set at all, the skill run and inbound message runs **skip** instead of failing. The Actions job stays green, cron-state records `last_status: skipped`, and the scheduler waits `SKIP_COOLDOWN_MIN` (default 360) before dispatching that skill again. Skills stay enabled and can still be started with **workflow_dispatch**; the same check skips cleanly until a funded key is present. OpenRouter `:free` model ids are not a drop-in replacement for the Claude Code gateway, which expects an Anthropic-compatible Claude route. Set the repo variable `AEON_LLM_PREFLIGHT=0` to turn the check off.
+
 **Direct (`provider: direct`)** - the two Anthropic-native modes from [Authentication](#authentication) (Claude subscription via `CLAUDE_CODE_OAUTH_TOKEN`, Anthropic API via `ANTHROPIC_API_KEY`), no middleman. Point `ANTHROPIC_API_KEY` at any Anthropic-compatible endpoint with the `ANTHROPIC_BASE_URL` variable.
 
 **Gateways** - route Claude through an alternative provider (cheaper Opus, crypto-settled, privacy-first…). Keys with a distinctive prefix are detected automatically; UsePod and Venice have no prefix, so pick them in the dropdown:

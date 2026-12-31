@@ -95,6 +95,8 @@ jobs:
         run: bash scripts/tests/test_all_secrets_allowlist.sh
       - name: gateway cascade failover classifier tests
         run: bash scripts/tests/test_gateway_failover.sh
+      - name: LLM preflight skip tests
+        run: bash scripts/tests/test_llm_preflight.sh
       - name: run actions summary tests
         run: bash scripts/tests/test_run_actions_summary.sh
       - name: run context summary tests

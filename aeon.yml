@@ -279,6 +279,10 @@ harness: claude
 # For Anthropic-compatible endpoints (direct), set repo variable ANTHROPIC_BASE_URL
 # + secret ANTHROPIC_API_KEY. Example: https://api.deepseek.com/anthropic
 # Bankr docs: https://docs.bankr.bot/llm-gateway/overview
+# Unfunded routes skip instead of failing: if OpenRouter is the only key and
+# the account has no credit, scheduled skills record last_status=skipped and
+# the scheduler waits out the skip cooldown. Manual workflow_dispatch still
+# works and uses the same skip. See docs/CONFIGURATION.md.
 gateway:
   provider: auto
 

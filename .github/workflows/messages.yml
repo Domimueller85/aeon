@@ -624,6 +624,16 @@ jobs:
           if [ "$HARNESS" = "claude" ]; then
             GATEWAY=$(grep -A1 '^gateway:' aeon.yml | grep 'provider:' | sed 's/.*provider:[[:space:]]*//' | sed "s/[\"' ]//g" || true)
             GATEWAY="${GATEWAY:-auto}"
+            MSG_CANDIDATES="$GATEWAY"
+            if [ "$GATEWAY" = "auto" ]; then
+              MSG_CANDIDATES=$(AEON_LIST_CANDIDATES=1 bash "${GITHUB_WORKSPACE}/scripts/llm-gateway.sh")
+            fi
+            PRE_RC=0
+            bash "${GITHUB_WORKSPACE}/scripts/llm-preflight.sh" $MSG_CANDIDATES || PRE_RC=$?
+            if [ "$PRE_RC" -eq 10 ]; then
+              echo "::notice::Message skipped — no funded LLM provider is available. Add a funded key or top up the gateway, then send the message again."
+              exit 0
+            fi
             source "${GITHUB_WORKSPACE}/scripts/llm-gateway.sh"
             AEON_OTEL_COMPONENT=message source "${GITHUB_WORKSPACE}/scripts/langfuse-otel.sh"
           fi

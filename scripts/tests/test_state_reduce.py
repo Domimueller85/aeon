@@ -74,6 +74,7 @@ class TestReduce(unittest.TestCase):
         # makes the reader cutover safe — guard it explicitly.
         EXPECTED = {
             "last_status", "last_dispatch", "last_success", "last_failed",
+            "last_skipped",
             "total_runs", "total_successes", "total_failures",
             "consecutive_failures", "success_rate",
             "last_quality_score", "last_error",
@@ -117,6 +118,17 @@ class TestDispatch(unittest.TestCase):
         self.assertEqual(x["consecutive_failures"], 2)
         self.assertEqual(x["total_runs"], 2)
         self.assertEqual(x["last_dispatch"], "2026-06-17T06:00:00Z")
+
+    def test_skip_is_not_a_failure(self):
+        x = sr.reduce_events([
+            {"skill": "x", "status": "failed", "ts": "2026-06-17T05:00:00Z", "error": "e1"},
+            {"skill": "x", "status": "skipped", "ts": "2026-06-17T06:00:00Z"},
+        ])["x"]
+        self.assertEqual(x["last_status"], "skipped")
+        self.assertEqual(x["last_skipped"], "2026-06-17T06:00:00Z")
+        self.assertEqual(x["total_runs"], 1)
+        self.assertEqual(x["total_failures"], 1)
+        self.assertEqual(x["consecutive_failures"], 1)
 
 
 class TestParse(unittest.TestCase):

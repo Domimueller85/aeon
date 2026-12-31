@@ -22,4 +22,4 @@ err="${2:?harness stderr file required}"
 [ "$rc" -eq 124 ] && exit 1   # timeout: the skill ran its full budget
 [ -e "$err" ] || exit 0       # harness never started (provider setup failed)
 
-grep -qiE 'api_error_status|API Error|authentication|unauthori[sz]ed|invalid[ _-]?(api[ _-]?)?key|/login|credit balance|insufficient[ _-]?(credit|funds|balance|quota)|payment required|billing|quota|rate[ _-]?limit|overloaded|Connection error|ECONNREFUSED|ECONNRESET|ENOTFOUND|ETIMEDOUT|fetch failed' "$err"
+grep -qiE 'api_error_status|API Error|authentication|unauthori[sz]ed|invalid[ _-]?(api[ _-]?)?key|/login|credit balance|insufficient[ _-]?(credit|credits|funds|balance|quota)|payment required|billing|quota|rate[ _-]?limit|overloaded|Connection error|ECONNREFUSED|ECONNRESET|ENOTFOUND|ETIMEDOUT|fetch failed|\b402\b' "$err"

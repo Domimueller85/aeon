@@ -61,7 +61,7 @@ def _valid_events(events, now=None):
 def _blank():
     return {
         "last_status": None, "last_dispatch": None,
-        "last_success": None, "last_failed": None,
+        "last_success": None, "last_failed": None, "last_skipped": None,
         "total_runs": 0, "total_successes": 0, "total_failures": 0,
         "consecutive_failures": 0, "success_rate": 0.0,
         "last_quality_score": None, "last_error": None,
@@ -88,6 +88,14 @@ def reduce_events(events, now=None):
                 s["last_dispatch"] = e["ts"]
                 if e.get("source"):
                     s.setdefault("reactive_sources", {})[str(e["source"])] = e["ts"]
+            continue
+        # A skip means the run declined to call a model (no funded provider).
+        # It is not a failure: counters and the breaker stay unchanged, and the
+        # scheduler uses last_status=skipped to hold the next dispatch.
+        if raw == "skipped":
+            s["last_status"] = "skipped"
+            if e.get("ts"):
+                s["last_skipped"] = e["ts"]
             continue
         status = "success" if raw == "success" else "failed"
         s["total_runs"] += 1
